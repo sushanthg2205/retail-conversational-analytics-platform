@@ -1,0 +1,42 @@
+cubes:
+  - name: store_performance
+    sql: >
+      SELECT * FROM read_parquet(
+        '/cube/data/gold/store_performance/data.parquet'
+      )
+
+    measures:
+      - name: total_orders
+        sql: total_orders
+        type: sum
+
+      - name: ordering_customers
+        sql: ordering_customers
+        type: sum
+        description: Sum of store-level customer counts, not globally distinct customers.
+
+      - name: total_order_value
+        sql: total_order_value
+        type: sum
+
+      - name: average_order_value
+        sql: "{total_order_value} / NULLIF({total_orders}, 0)"
+        type: number
+
+    dimensions:
+      - name: store_id
+        sql: store_id
+        type: number
+        primary_key: true
+
+      - name: store_name
+        sql: store_name
+        type: string
+
+      - name: city
+        sql: city
+        type: string
+
+      - name: store_type
+        sql: store_type
+        type: string

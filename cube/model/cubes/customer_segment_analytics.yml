@@ -1,0 +1,29 @@
+cubes:
+  - name: customer_segment_analytics
+    sql: >
+      SELECT * FROM read_parquet(
+        '/cube/data/gold/customer_segment_analytics/data.parquet'
+      )
+
+    measures:
+      - name: ordering_customers
+        sql: ordering_customers
+        type: sum
+
+      - name: total_orders
+        sql: total_orders
+        type: sum
+
+      - name: total_order_value
+        sql: total_order_value
+        type: sum
+
+      - name: average_order_value
+        sql: "{total_order_value} / NULLIF({total_orders}, 0)"
+        type: number
+
+    dimensions:
+      - name: customer_segment
+        sql: customer_segment
+        type: string
+        primary_key: true

@@ -1,0 +1,27 @@
+cubes:
+  - name: order_status
+    sql: >
+      SELECT *
+      FROM read_parquet(
+        '/cube/data/gold/order_status_analytics/data.parquet'
+      )
+
+    measures:
+      - name: total_orders
+        sql: total_orders
+        type: sum
+
+      - name: total_order_value
+        sql: total_order_value
+        type: sum
+
+      - name: average_order_value
+        sql: >
+          {total_order_value} / NULLIF({total_orders}, 0)
+        type: number
+
+    dimensions:
+      - name: status
+        sql: order_status
+        type: string
+        primary_key: true

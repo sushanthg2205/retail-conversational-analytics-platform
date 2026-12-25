@@ -1,0 +1,13 @@
+name: retail-conversational-cube
+
+services:
+  cube:
+    image: cubejs/cube:latest
+    ports:
+      - "127.0.0.1:4001:4000"
+    environment:
+      CUBEJS_DEV_MODE: "true"
+      CUBEJS_DB_TYPE: duckdb
+    volumes:
+      - ./model:/cube/conf/model
+      - ../data/gold:/cube/data/gold:ro

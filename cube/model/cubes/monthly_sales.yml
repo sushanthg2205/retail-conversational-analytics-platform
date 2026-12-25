@@ -1,0 +1,27 @@
+cubes:
+  - name: monthly_sales
+    sql: >
+      SELECT *
+      FROM read_parquet(
+        '/cube/data/gold/monthly_sales/data.parquet'
+      )
+
+    measures:
+      - name: total_orders
+        sql: total_orders
+        type: sum
+
+      - name: total_order_value
+        sql: total_order_value
+        type: sum
+
+      - name: average_order_value
+        sql: >
+          {total_order_value} / NULLIF({total_orders}, 0)
+        type: number
+
+    dimensions:
+      - name: month
+        sql: sales_month
+        type: time
+        primary_key: true

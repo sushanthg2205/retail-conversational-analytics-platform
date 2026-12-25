@@ -1,0 +1,33 @@
+cubes:
+  - name: product_performance
+    sql: >
+      SELECT * FROM read_parquet(
+        '/cube/data/gold/product_performance/data.parquet'
+      )
+
+    measures:
+      - name: total_orders
+        sql: total_orders
+        type: sum
+
+      - name: units_sold
+        sql: units_sold
+        type: sum
+
+      - name: product_sales
+        sql: product_sales
+        type: sum
+
+    dimensions:
+      - name: product_id
+        sql: product_id
+        type: number
+        primary_key: true
+
+      - name: product_name
+        sql: product_name
+        type: string
+
+      - name: category
+        sql: category
+        type: string
