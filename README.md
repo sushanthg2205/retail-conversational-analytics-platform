@@ -136,11 +136,11 @@ Order reconciliation checks compare order totals against order-item totals and i
 
 ### Step 1: Clone the repository
 
-Replace `REPOSITORY_NAME` with your actual GitHub repository name.
+Replace `retail-conversational-analytics-platform` with your actual GitHub repository name.
 
 ```bash
-git clone https://github.com/sushanthg2205/REPOSITORY_NAME.git
-cd REPOSITORY_NAME
+git clone https://github.com/sushanthg2205/retail-conversational-analytics-platform.git
+cd retail-conversational-analytics-platform
 ```
 
 ### Step 2: Create and activate the virtual environment
