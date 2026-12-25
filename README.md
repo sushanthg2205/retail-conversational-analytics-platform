@@ -1,260 +1,128 @@
+
 # Retail Conversational Analytics Platform
 
-An end-to-end, local-first retail data engineering and conversational analytics platform. It transforms synthetic retail operational data into analytics-ready Gold datasets, manages incremental customer changes, exposes business metrics through a semantic layer, and allows users to ask questions in natural language through an MCP-powered analytics application.
+An end-to-end local retail data engineering and conversational analytics platform that transforms synthetic retail data into trusted analytics using a lakehouse architecture, Apache Iceberg, DuckDB, Cube, and an MCP-powered conversational interface.
 
 ## 1. Business Problem
 
-Retail businesses generate large volumes of data across customers, products, stores, orders, and order items.
+Retail businesses generate large volumes of data across customers, products, stores, orders, and order items. Analyzing this data can be difficult when information is spread across multiple datasets.
 
-Business teams need reliable answers to questions such as:
+This project addresses that problem by building a data platform that:
 
-- What is our total order value?
-- Which products generate the highest sales?
-- Which product categories perform best?
-- Which stores have the highest order value?
-- How do customer segments compare?
-- What is the distribution of order statuses?
-- How are monthly sales changing?
+- Ingests retail data into a Bronze layer.
+- Cleans and validates data in a Silver layer.
+- Creates business-ready Gold analytics datasets.
+- Supports incremental customer changes through CDC.
+- Provides reliable analytics through a semantic layer.
+- Allows users to ask business questions in natural language.
 
-Traditional reporting often requires analysts to write SQL queries or manually prepare reports.
-
-This project addresses that problem by building a data platform that processes retail data into reusable analytics datasets and makes those metrics accessible through natural-language questions.
-
-## 2. Solution Architecture
+## 2. Architecture
 
 ```mermaid
 flowchart TD
-    A["Synthetic Retail Data"] --> B["Bronze Ingestion"]
-    B --> C["Silver Transformations"]
-    C --> D["Data Quality and Quarantine"]
-    C --> E["Gold Analytics"]
-    E --> F["DuckDB"]
-    E --> G["Apache Iceberg"]
-    F --> H["Cube Semantic Layer"]
-    H --> I["MCP Analytics Server"]
-    I --> J["Query Router"]
-    J --> K["Answer Builder"]
-    K --> L["Streamlit Application"]
-    M["Customer CDC Events"] --> N["CDC Processing"]
-    N --> E
+    A[Synthetic Retail Data] --> B[Bronze Ingestion]
+    B --> C[Bronze Layer]
+    C --> D[Silver Transformation]
+    D --> E[Data Quality and Quarantine]
+    E --> F[Silver Layer]
+    F --> G[Apache Iceberg Tables]
+    F --> H[Gold Analytics]
+    H --> I[DuckDB]
+    H --> J[Cube Semantic Layer]
+    J --> K[MCP Analytics Server]
+    K --> L[Conversational Query Engine]
+    L --> M[Streamlit Dashboard]
+    N[Customer CDC Events] --> O[CDC Processing]
+    O --> F
 ```
 
-### Technology Stack
+## 3. Technology Stack
 
 | Area | Technologies |
 |---|---|
-| Programming | Python |
-| Data processing | Apache Spark (PySpark) |
-| Table format | Apache Iceberg |
-| Storage and analytics | Parquet, DuckDB |
-| Semantic analytics | Cube |
-| Conversational integration | Model Context Protocol (MCP) |
-| API communication | HTTPX |
-| User interface | Streamlit |
-| Data generation | Faker |
-| Testing | Pytest |
+| Programming | Python 3.11 |
+| Data processing | Apache Spark, PySpark |
+| Storage format | Parquet |
+| Lakehouse tables | Apache Iceberg, PyIceberg |
+| Analytics | DuckDB, SQL |
+| Semantic layer | Cube |
+| AI integration protocol | Model Context Protocol (MCP) |
+| Dashboard | Streamlit |
+| Data quality | Pytest, custom validation |
 | Code quality | Ruff |
 | Containerization | Docker Compose |
+| Version control | Git, GitHub |
 
-The current implementation runs locally. AWS-related dependencies in the requirements file do not mean that AWS services are deployed.
+## 4. Synthetic Retail Dataset
 
-## 3. Data Engineering Pipeline
+The project generates reproducible synthetic retail data.
 
-The platform uses a Medallion-style architecture.
+| Dataset | Records |
+|---|---:|
+| Customers | 10,000 |
+| Products | 500 |
+| Stores | 20 |
+| Orders | 50,000 |
+| Order items | 150,000 |
 
-### Bronze Layer
+The generator uses a fixed random seed to make local testing reproducible.
 
-The Bronze layer stores ingested retail datasets.
+## 5. Bronze Layer
 
-Datasets include:
+The Bronze layer stores ingested source data in its original form.
 
-- Customers
-- Products
-- Stores
-- Orders
-- Order items
+Key responsibilities:
 
-Responsibilities:
+- Batch-based ingestion.
+- Source file tracking.
+- Ingestion metadata.
+- Raw data preservation.
 
-- Raw data ingestion
-- Dataset organization
-- Initial persistence in Parquet format
+## 6. Silver Layer
 
-### Silver Layer
+The Silver layer applies data cleaning and validation.
 
-The Silver layer prepares data for reliable analytics.
+Key responsibilities:
 
-Responsibilities:
+- Schema and data type validation.
+- Duplicate and missing-value checks.
+- Referential integrity checks.
+- Invalid record quarantine.
+- Accepted and rejected row tracking.
+- Quality reports for each dataset.
 
-- Data validation
-- Duplicate and integrity checks
-- Invalid record identification
-- Quarantine handling
-- Quality reporting
+## 7. Apache Iceberg Integration
 
-Invalid records are separated into quarantine datasets instead of being silently included in analytics.
+The project loads Silver datasets into local Apache Iceberg tables using PyIceberg and a SQLite-backed catalog.
 
-### Gold Layer
+Tables include:
 
-The Gold layer contains business-oriented analytics datasets.
+- customers
+- products
+- stores
+- orders
+- order_items
 
-Implemented analytical datasets:
+The local catalog and warehouse allow table operations without a cloud account.
 
-1. Retail KPIs
-2. Order status analytics
-3. Monthly sales
-4. Product performance
-5. Category performance
-6. Store performance
-7. Customer segment analytics
-8. Top products
+## 8. Gold Analytics Layer
 
-These datasets provide the foundation for Cube semantic models and the conversational analytics interface.
+The Gold layer creates analytics-ready datasets for business reporting.
 
-## 4. Apache Iceberg and CDC
-
-### Apache Iceberg
-
-The project includes a local Apache Iceberg implementation using PyIceberg and a SQLite-backed catalog.
-
-Responsibilities include:
-
-- Local catalog management
-- Iceberg table creation and loading
-- Silver dataset registration
-- Table verification
-
-### Change Data Capture
-
-A customer CDC workflow supports:
-
-- Insert events
-- Update events
-- Delete events
-- Event replay protection
-
-This demonstrates how customer changes can be processed incrementally rather than treating every update as a complete data reload.
-
-## 5. Cube Semantic Layer
-
-Cube provides a semantic analytics interface over the Gold datasets.
-
-Seven Cube models are implemented:
-
-- `order_status`
-- `monthly_sales`
-- `product_performance`
-- `category_performance`
-- `store_performance`
-- `customer_segment_analytics`
-- `top_products`
-
-Cube is configured with DuckDB and reads the Gold data through a read-only Docker volume.
-
-Default local API endpoint:
-
-`http://127.0.0.1:4001`
-
-## 6. MCP-Powered Conversational Analytics
-
-The project uses the Model Context Protocol (MCP) to expose analytics operations as callable tools.
-
-Implemented tools:
-
-| MCP Tool | Purpose |
+| Dataset | Purpose |
 |---|---|
-| `get_retail_kpis` | Overall retail KPIs |
-| `get_monthly_sales` | Monthly sales and order trends |
-| `get_top_products` | Highest-performing products |
-| `get_category_performance` | Category-level analytics |
-| `get_store_performance` | Store-level analytics |
-| `get_customer_segments` | Customer segment comparison |
-| `get_order_status` | Order status distribution |
+| retail_kpis | Overall retail KPIs |
+| monthly_sales | Monthly sales trends |
+| product_performance | Product-level performance |
+| category_performance | Category-level performance |
+| store_performance | Store-level performance |
+| customer_segment_analytics | Customer segment analysis |
+| top_products | Best-performing products |
+| order_status | Order status distribution |
 
-### Query Processing Flow
+Order reconciliation checks compare order totals against order-item totals and identify missing, mismatched, or orphan records.
 
-1. A user enters a business question.
-2. The query router identifies the supported analytics intent.
-3. The router selects an MCP analytics tool.
-4. The MCP client communicates with the local MCP server.
-5. The MCP server queries Cube.
-6. Cube retrieves the requested analytical data.
-7. The answer builder formats the results.
-8. Streamlit displays the response.
 
-The current query router supports predefined analytics intents. It is not a general-purpose natural-language SQL generator.
-
-## 7. Example Questions
-
-The application supports questions such as:
-
-```text
-What are the overall retail KPIs?
-
-Show top 5 products
-
-Show top 3 categories
-
-Show top 5 stores
-
-Compare customer segments
-
-Show order status distribution
-
-Show monthly sales trends
-```
-
-Unsupported questions are rejected instead of being interpreted as analytics requests.
-
-## 8. Project Structure
-
-```text
-Retail-Conversational-Analytics-Platform/
-│
-├── app/
-│   └── streamlit_app.py
-│
-├── cube/
-│   ├── compose.yaml
-│   └── model/
-│       └── cubes/
-│           ├── category_performance.yml
-│           ├── customer_segment_analytics.yml
-│           ├── monthly_sales.yml
-│           ├── order_status.yml
-│           ├── product_performance.yml
-│           ├── store_performance.yml
-│           └── top_products.yml
-│
-├── data/
-│   ├── raw/
-│   ├── bronze/
-│   ├── silver/
-│   ├── gold/
-│   ├── quarantine/
-│   ├── incremental/
-│   └── iceberg/
-│
-├── scripts/
-│   └── test_conversation.py
-│
-├── src/
-│   ├── cdc/
-│   ├── config/
-│   ├── conversation/
-│   ├── generators/
-│   ├── gold/
-│   ├── iceberg/
-│   ├── ingestion/
-│   ├── mcp_server/
-│   └── transformations/
-│
-├── tests/
-│
-├── requirements.txt
-├── pytest.ini
-└── README.md
-```
 
 ## 9. Local Setup
 
@@ -262,4 +130,180 @@ Retail-Conversational-Analytics-Platform/
 
 - Python 3.11
 - Docker and Docker Compose
-- Java runtime compatible with the installed Py
+- Java runtime compatible with PySpark 3.5.7
+- Git
+- WSL Ubuntu or Linux environment
+
+### Step 1: Clone the repository
+
+Replace `REPOSITORY_NAME` with your actual GitHub repository name.
+
+```bash
+git clone https://github.com/sushanthg2205/REPOSITORY_NAME.git
+cd REPOSITORY_NAME
+```
+
+### Step 2: Create and activate the virtual environment
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+### Step 3: Install dependencies
+
+```bash
+pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+### Step 4: Start the Cube semantic layer
+
+```bash
+docker compose -f cube/compose.yaml up -d
+docker ps
+```
+
+Cube API is exposed locally at:
+
+`http://localhost:4001`
+
+### Step 5: Generate synthetic retail data
+
+```bash
+python -m src.generators.generate_retail_data
+```
+
+### Step 6: Run Bronze ingestion
+
+```bash
+python -m src.ingestion.bronze_ingestion
+```
+
+### Step 7: Run Silver transformations
+
+```bash
+python -m src.transformations.silver_transformations
+```
+
+### Step 8: Load Silver datasets into Iceberg
+
+```bash
+python -m src.iceberg.load_silver
+python -m src.iceberg.verify_tables
+```
+
+### Step 9: Build Gold analytics
+
+```bash
+python -m src.gold.build_gold
+python -m src.gold.reconcile_orders
+python -m src.gold.validate_gold
+```
+
+### Step 10: Apply customer CDC events
+
+```bash
+python -m src.cdc.generate_events
+python -m src.cdc.apply_customer_cdc
+```
+
+### Step 11: Launch the Streamlit application
+
+```bash
+streamlit run app/streamlit_app.py
+```
+
+Open the dashboard at:
+
+`http://localhost:8501`
+
+### Step 12: Run tests and code quality checks
+
+```bash
+pytest -q
+ruff check .
+python scripts/test_conversation.py
+```
+
+## 10. Conversational Analytics
+
+The MCP-powered conversational interface exposes retail analytics tools through a semantic layer.
+
+Example questions:
+
+- What are the overall retail KPIs?
+- Show the top five products by sales.
+- Which product categories perform best?
+- Compare store performance.
+- Show customer segment analytics.
+- What is the order status distribution?
+- Show monthly sales performance.
+
+The query router identifies supported retail questions and rejects unsupported requests instead of fabricating analytics.
+
+## 11. Verified Project Results
+
+The local project validation produced the following results:
+
+| Validation | Result |
+|---|---:|
+| Customers generated | 10,000 |
+| Products generated | 500 |
+| Stores generated | 20 |
+| Orders generated | 50,000 |
+| Order items generated | 150,000 |
+| Total source records | 210,520 |
+| Silver dataset quality | 100% |
+| Iceberg tables verified | 5 |
+| Gold validation checks | 11 passed |
+| Automated tests | 130 passed |
+| Ruff lint checks | Passed |
+| Supported conversational queries | 7 successful |
+
+### Sample business metrics
+
+- Total orders: 50,000
+- Total order value: ₹3,61,46,83,121.97
+- Average order value: ₹72,293.66
+
+**Important:** These results are from reproducible synthetic data and a local development environment. The project is not presented as a deployed AWS production platform.
+
+
+
+## 12. Engineering Highlights
+
+- Built a complete Bronze, Silver, and Gold data pipeline.
+- Implemented data quality validation and quarantine handling.
+- Integrated Apache Iceberg with a local SQLite catalog.
+- Implemented customer Change Data Capture (CDC) with event replay protection.
+- Built reconciliation checks for order and order-item totals.
+- Developed reusable analytics tools using MCP.
+- Integrated Cube as a semantic analytics layer.
+- Built a Streamlit conversational analytics dashboard.
+- Added automated tests for data processing, analytics, and query routing.
+
+## 13. Future Improvements
+
+- Add real-time retail event ingestion with Kafka.
+- Introduce role-based access control.
+- Add more advanced forecasting and anomaly detection.
+- Integrate a production-grade cloud storage platform.
+- Add an LLM-based natural language analytics layer.
+
+## 14. Resume Project Description
+
+**Retail Conversational Analytics Platform | Python, PySpark, Apache Iceberg, DuckDB, Cube, MCP, Streamlit**
+
+- Developed a local retail lakehouse processing 210,520 synthetic records across customers, products, stores, orders, and order items.
+- Implemented Bronze/Silver/Gold data pipelines with data quality validation, quarantine handling, and order reconciliation.
+- Integrated Apache Iceberg using a local SQLite catalog and implemented customer CDC with event replay protection.
+- Built a Cube semantic layer and MCP analytics server to expose reusable business analytics tools.
+- Developed a Streamlit conversational dashboard supporting seven retail analytics query types.
+- Achieved 130 passing automated tests and clean Ruff code quality checks.
+
+---
+
+## License
+
+This project is intended for educational and portfolio demonstration purposes.
