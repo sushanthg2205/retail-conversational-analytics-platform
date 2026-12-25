@@ -1,3 +1,4 @@
+
 from src.mcp_server.cube_client import CubeClient
 
 
@@ -5,8 +6,17 @@ cube = CubeClient()
 
 
 def validate_limit(limit: int) -> int:
-    if not 1 <= limit <= 100:
-        raise ValueError("limit must be between 1 and 100")
+    """Validate analytics result limits."""
+
+    if (
+        isinstance(limit, bool)
+        or not isinstance(limit, int)
+        or not 1 <= limit <= 100
+    ):
+        raise ValueError(
+            "limit must be an integer between 1 and 100"
+        )
+
     return limit
 
 
