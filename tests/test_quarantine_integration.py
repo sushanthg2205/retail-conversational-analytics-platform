@@ -1,5 +1,4 @@
 import pytest
-from pyspark.sql import functions as F
 
 from src.config.settings import settings
 from src.transformations.silver_transformations import (
